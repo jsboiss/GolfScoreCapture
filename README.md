@@ -2,6 +2,8 @@
 
 A lightweight Windows system tray app that automatically captures end-of-round leaderboard scores from Golf With Friends. Stay on the results screen, right-click the tray icon, and hit **Capture Scores** — the app screenshots your screen, sends it to an AI vision model, and saves every player's name and stroke count to a timestamped CSV file. No more manual score entry.
 
+<img width="352" height="152" alt="image" src="https://github.com/user-attachments/assets/ca2cd9a7-041e-44a6-8081-e86fed8b6f9e" />
+
 ## Features
 
 - One-click score capture from the system tray
