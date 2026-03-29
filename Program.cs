@@ -5,6 +5,37 @@ Application.EnableVisualStyles();
 Application.SetCompatibleTextRenderingDefault(false);
 Application.Run(new TrayApplicationContext());
 
+internal class DarkMenuRenderer : ToolStripProfessionalRenderer
+{
+    private static Color Background { get; } = Color.FromArgb(28, 28, 28);
+    private static Color Hover { get; } = Color.ForestGreen;
+    private static Color SeparatorColor { get; } = Color.FromArgb(55, 55, 55);
+
+    protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        => e.Graphics.FillRectangle(new SolidBrush(Background), e.AffectedBounds);
+
+    protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+    {
+        var color = e.Item.Selected ? Hover : Background;
+        e.Graphics.FillRectangle(new SolidBrush(color), new Rectangle(Point.Empty, e.Item.Size));
+    }
+
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+    {
+        e.TextColor = Color.White;
+        base.OnRenderItemText(e);
+    }
+
+    protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        => e.Graphics.DrawLine(new Pen(SeparatorColor), 4, 3, e.Item.Width - 4, 3);
+
+    protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        => e.Graphics.FillRectangle(new SolidBrush(Background), e.AffectedBounds);
+
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        => e.Graphics.DrawRectangle(new Pen(SeparatorColor), new Rectangle(e.AffectedBounds.X, e.AffectedBounds.Y, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1));
+}
+
 internal class TrayApplicationContext : ApplicationContext
 {
     private NotifyIcon TrayIcon { get; }
@@ -13,7 +44,7 @@ internal class TrayApplicationContext : ApplicationContext
 
     public TrayApplicationContext()
     {
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip { Renderer = new DarkMenuRenderer() };
         menu.Items.Add("Capture Scores", null, OnCaptureScores);
         menu.Items.Add("Set API Key…", null, OnSetApiKey);
         menu.Items.Add(new ToolStripSeparator());
