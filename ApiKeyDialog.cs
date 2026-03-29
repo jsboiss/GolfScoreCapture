@@ -5,37 +5,39 @@ namespace GolfTracker;
 
 internal class ApiKeyDialog : Form
 {
-    private readonly ComboBox _providerBox;
-    private readonly TextBox _anthropicKeyBox;
-    private readonly TextBox _openAiKeyBox;
+    private ComboBox ProviderBox { get; }
+    private TextBox AnthropicKeyBox { get; }
+    private TextBox OpenAiKeyBox { get; }
+    private TextBox SheetsWebhookBox { get; }
 
-    public string Provider => _providerBox.SelectedItem?.ToString() ?? "Anthropic";
-    public string AnthropicApiKey => _anthropicKeyBox.Text.Trim();
-    public string OpenAiApiKey => _openAiKeyBox.Text.Trim();
+    public string Provider => ProviderBox.SelectedItem?.ToString() ?? "Anthropic";
+    public string AnthropicApiKey => AnthropicKeyBox.Text.Trim();
+    public string OpenAiApiKey => OpenAiKeyBox.Text.Trim();
+    public string SheetsWebhookUrl => SheetsWebhookBox.Text.Trim();
 
-    public ApiKeyDialog(string currentProvider, string anthropicKey, string openAiKey)
+    public ApiKeyDialog(string currentProvider, string anthropicKey, string openAiKey, string sheetsWebhookUrl)
     {
         Text = "Golf Tracker — Settings";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
         MinimizeBox = false;
-        ClientSize = new Size(440, 200);
+        ClientSize = new Size(440, 248);
 
         // Provider
         var providerLabel = new Label { Text = "Provider:", Location = new Point(12, 14), AutoSize = true };
-        _providerBox = new ComboBox
+        ProviderBox = new ComboBox
         {
             Location = new Point(12, 32),
             Width = 150,
             DropDownStyle = ComboBoxStyle.DropDownList
         };
-        _providerBox.Items.AddRange(["Anthropic", "OpenAI"]);
-        _providerBox.SelectedItem = currentProvider is "OpenAI" ? "OpenAI" : "Anthropic";
+        ProviderBox.Items.AddRange(["Anthropic", "OpenAI"]);
+        ProviderBox.SelectedItem = currentProvider is "OpenAI" ? "OpenAI" : "Anthropic";
 
         // Anthropic key
         var anthropicLabel = new Label { Text = "Anthropic API Key:", Location = new Point(12, 68), AutoSize = true };
-        _anthropicKeyBox = new TextBox
+        AnthropicKeyBox = new TextBox
         {
             Location = new Point(12, 86),
             Width = 416,
@@ -45,7 +47,7 @@ internal class ApiKeyDialog : Form
 
         // OpenAI key
         var openAiLabel = new Label { Text = "OpenAI API Key:", Location = new Point(12, 114), AutoSize = true };
-        _openAiKeyBox = new TextBox
+        OpenAiKeyBox = new TextBox
         {
             Location = new Point(12, 132),
             Width = 416,
@@ -53,24 +55,34 @@ internal class ApiKeyDialog : Form
             Text = openAiKey == "your-openai-api-key-here" ? "" : openAiKey
         };
 
-        // Show toggle
-        var showCheck = new CheckBox { Text = "Show keys", Location = new Point(12, 162), AutoSize = true };
-        showCheck.CheckedChanged += (_, _) =>
+        // Sheets webhook URL
+        var sheetsLabel = new Label { Text = "Google Sheets Webhook URL:", Location = new Point(12, 160), AutoSize = true };
+        SheetsWebhookBox = new TextBox
         {
-            _anthropicKeyBox.UseSystemPasswordChar = !showCheck.Checked;
-            _openAiKeyBox.UseSystemPasswordChar = !showCheck.Checked;
+            Location = new Point(12, 178),
+            Width = 416,
+            Text = sheetsWebhookUrl
         };
 
-        var saveBtn = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new Point(268, 158), Width = 75 };
-        var cancelBtn = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(353, 158), Width = 75 };
+        // Show toggle
+        var showCheck = new CheckBox { Text = "Show keys", Location = new Point(12, 210), AutoSize = true };
+        showCheck.CheckedChanged += (_, _) =>
+        {
+            AnthropicKeyBox.UseSystemPasswordChar = !showCheck.Checked;
+            OpenAiKeyBox.UseSystemPasswordChar = !showCheck.Checked;
+        };
+
+        var saveBtn = new Button { Text = "Save", DialogResult = DialogResult.OK, Location = new Point(268, 206), Width = 75 };
+        var cancelBtn = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(353, 206), Width = 75 };
 
         AcceptButton = saveBtn;
         CancelButton = cancelBtn;
 
         Controls.AddRange([
-            providerLabel, _providerBox,
-            anthropicLabel, _anthropicKeyBox,
-            openAiLabel, _openAiKeyBox,
+            providerLabel, ProviderBox,
+            anthropicLabel, AnthropicKeyBox,
+            openAiLabel, OpenAiKeyBox,
+            sheetsLabel, SheetsWebhookBox,
             showCheck, saveBtn, cancelBtn
         ]);
     }

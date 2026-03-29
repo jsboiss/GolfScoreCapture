@@ -9,6 +9,7 @@ internal class TrayApplicationContext : ApplicationContext
 {
     private NotifyIcon TrayIcon { get; }
     private IScoreExtractorClient? Client { get; set; }
+    private string? SheetsWebhookUrl { get; set; }
 
     public TrayApplicationContext()
     {
@@ -36,6 +37,23 @@ internal class TrayApplicationContext : ApplicationContext
                 "API key not set. Right-click the tray icon and choose \"Set API Key…\".",
                 ToolTipIcon.Warning);
         }
+
+        SheetsWebhookUrl = LoadSheetsWebhookUrl();
+    }
+
+    private static string LoadSheetsWebhookUrl()
+    {
+        var settingsPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        if (!File.Exists(settingsPath)) return "";
+        try
+        {
+            using var stream = File.OpenRead(settingsPath);
+            using var doc = JsonDocument.Parse(stream);
+            return doc.RootElement.TryGetProperty("SheetsWebhookUrl", out var prop)
+                ? prop.GetString() ?? ""
+                : "";
+        }
+        catch { return ""; }
     }
 
     private static IScoreExtractorClient CreateClient()
@@ -72,6 +90,7 @@ internal class TrayApplicationContext : ApplicationContext
         var currentProvider = "Anthropic";
         var currentAnthropicKey = "your-anthropic-api-key-here";
         var currentOpenAiKey = "your-openai-api-key-here";
+        var currentSheetsWebhookUrl = "";
 
         if (File.Exists(settingsPath))
         {
@@ -83,11 +102,13 @@ internal class TrayApplicationContext : ApplicationContext
                 currentProvider = root.GetProperty("Provider").GetString() ?? currentProvider;
                 currentAnthropicKey = root.GetProperty("AnthropicApiKey").GetString() ?? currentAnthropicKey;
                 currentOpenAiKey = root.GetProperty("OpenAiApiKey").GetString() ?? currentOpenAiKey;
+                if (root.TryGetProperty("SheetsWebhookUrl", out var webhookProp))
+                    currentSheetsWebhookUrl = webhookProp.GetString() ?? "";
             }
             catch { /* use placeholders */ }
         }
 
-        using var dialog = new ApiKeyDialog(currentProvider, currentAnthropicKey, currentOpenAiKey);
+        using var dialog = new ApiKeyDialog(currentProvider, currentAnthropicKey, currentOpenAiKey, currentSheetsWebhookUrl);
         if (dialog.ShowDialog() != DialogResult.OK)
             return;
 
@@ -103,10 +124,11 @@ internal class TrayApplicationContext : ApplicationContext
         }
 
         var json = JsonSerializer.Serialize(
-            new { Provider = dialog.Provider, AnthropicApiKey = dialog.AnthropicApiKey, OpenAiApiKey = dialog.OpenAiApiKey },
+            new { Provider = dialog.Provider, AnthropicApiKey = dialog.AnthropicApiKey, OpenAiApiKey = dialog.OpenAiApiKey, SheetsWebhookUrl = dialog.SheetsWebhookUrl },
             new JsonSerializerOptions { WriteIndented = true });
 
         File.WriteAllText(settingsPath, json);
+        SheetsWebhookUrl = dialog.SheetsWebhookUrl;
 
         try
         {
@@ -153,6 +175,20 @@ internal class TrayApplicationContext : ApplicationContext
             }
 
             ScoreWriter.Write(scores);
+
+            if (!string.IsNullOrWhiteSpace(SheetsWebhookUrl))
+            {
+                try
+                {
+                    await GoogleSheetsClient.PostScores(SheetsWebhookUrl, scores);
+                }
+                catch (Exception ex)
+                {
+                    TrayIcon.ShowBalloonTip(4000, "Golf Tracker",
+                        $"Scores saved to CSV but failed to post to Google Sheets: {ex.Message}",
+                        ToolTipIcon.Warning);
+                }
+            }
 
             var summary = string.Join(", ", scores.Select(s => $"{s.Name}: {s.Score}"));
             TrayIcon.ShowBalloonTip(4000, $"Scores saved ({scores.Count} players)", summary, ToolTipIcon.Info);
